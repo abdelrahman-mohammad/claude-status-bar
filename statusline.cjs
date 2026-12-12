@@ -4,6 +4,7 @@
 // cancelled if it is still running when the next update fires.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { contextThresholds } = require('./thresholds.cjs');
 
@@ -38,6 +39,9 @@ if (process.env.CLAUDE_STATUS_BAR_USAGE !== 'off') {
     // Segment stays hidden.
   }
 }
+
+// Written by a SessionStart hook that pulls the config directory; see the README.
+const PULL_STATE = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'state', 'pull.json');
 
 /** Last path segment of a Windows or POSIX path, without a trailing separator. */
 function basename(p) {
@@ -201,8 +205,24 @@ function rateSegment(limits) {
   return parts.length ? parts.join(` ${DIM}·${RESET} `) : null;
 }
 
+/** `pull failed` when the last recorded pull of the config directory failed, else null. */
+function pullSegment() {
+  let state;
+  try {
+    state = JSON.parse(fs.readFileSync(PULL_STATE, 'utf8'));
+  } catch {
+    // No record, or one being written: nothing to report.
+    return null;
+  }
+  return state?.ok === false ? `${RED}pull failed${RESET}` : null;
+}
+
 function render(data) {
   const segments = [];
+
+  // First, because the row is truncated from the right.
+  const pull = pullSegment();
+  if (pull) segments.push(pull);
 
   segments.push(projectLabel(data.workspace, data.cwd));
 

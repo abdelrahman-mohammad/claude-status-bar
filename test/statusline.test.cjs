@@ -374,6 +374,23 @@ test('colors limits dim, then yellow from 75, then red from 90', () => {
   assert.ok(at(90).includes(RED + '90%'));
 });
 
+test('leads with pull failed while the last recorded config pull failed', () => {
+  const dir = path.join(sandbox.config, 'state');
+  const file = path.join(dir, 'pull.json');
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    fs.writeFileSync(file, JSON.stringify({ ok: false, status: 1, at: '2026-01-01T00:00:00Z', error: 'error: x' }));
+    assert.equal(plain(line()), 'pull failed  my-app  Opus xhigh  34%\n');
+    assert.ok(line().startsWith(RED + 'pull failed'));
+    fs.writeFileSync(file, JSON.stringify({ ok: true, status: 0, at: '2026-01-01T00:00:00Z', error: null }));
+    assert.equal(plain(line()), 'my-app  Opus xhigh  34%\n');
+    fs.writeFileSync(file, '{"ok": fal');
+    assert.equal(plain(line()), 'my-app  Opus xhigh  34%\n');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('prints nothing for malformed or empty input', () => {
   assert.equal(run('statusline.cjs', 'not json', { sandbox }), '');
   assert.equal(run('statusline.cjs', '', { sandbox }), '');

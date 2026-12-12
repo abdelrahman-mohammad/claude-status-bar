@@ -19,6 +19,7 @@ Plain Node.js with no dependencies. Nothing on the render path waits on the netw
 | 5-hour limit | `5h 22%` | `rate_limits.five_hour` | Dim, yellow from 75%, red from 90%. |
 | 7-day limit | `7d 54%` | `rate_limits.seven_day` | Hidden below 50%, because it only becomes the binding limit late in the week. |
 | Fable weekly limit | `Fable 37%` | Usage endpoint, see [below](#the-fable-weekly-limit) | Hidden when unknown. |
+| Failed config pull | `pull failed` | `state/pull.json` in the config directory | Red, and first on the line. Shown only while the last recorded pull failed; see [below](#a-failed-config-pull). |
 
 The limits appear only for Claude.ai subscribers, after the first response of a session. A segment with no data drops out. The one placeholder is `--%` for context, before the first response and right after `/compact`.
 
@@ -175,6 +176,16 @@ In auto mode Claude runs the command without asking. In the default mode it asks
   }
 }
 ```
+
+## A failed config pull
+
+If you keep your Claude config directory in git and pull it from a hook, the status line can show when that pull fails. Have the hook write the result of each pull to `state/pull.json` in the config directory (`CLAUDE_CONFIG_DIR`, else `~/.claude`):
+
+```json
+{ "ok": false, "status": 1, "at": "2026-01-01T09:00:00.000Z", "error": "error: Your local changes to the following files would be overwritten by merge:" }
+```
+
+Only `ok` is read. While it is `false`, the line starts with `pull failed` in red. A pull that records `ok: true`, or no file at all, removes the segment.
 
 ## Colors and thresholds
 
