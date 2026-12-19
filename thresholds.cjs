@@ -1,5 +1,5 @@
 // Where auto-compaction fires, as a percentage of the model's full context
-// window, which is what used_percentage and the agent rows measure against.
+// window, which is what used_percentage measures against.
 //
 // CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is a percentage of the auto-compact window, and
 // CLAUDE_CODE_AUTO_COMPACT_WINDOW can make that window smaller than the model's,

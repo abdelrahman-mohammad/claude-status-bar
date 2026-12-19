@@ -15,7 +15,6 @@ body:
       label: Which part
       options:
         - Status line
-        - Agent panel rows
         - Fable weekly limit
         - Install or docs
     validations:
