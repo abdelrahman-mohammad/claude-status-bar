@@ -21,7 +21,6 @@ Bug reports and pull requests are welcome. For anything larger than a small fix,
 | Label | Meaning |
 | --- | --- |
 | `area: statusline` | `statusline.cjs` and `thresholds.cjs` |
-| `area: agent-rows` | `subagent-statusline.cjs` |
 | `area: usage` | `usage-cache.cjs`, `usage.cjs`, the `plan-usage` skill and the plan limits |
 | `area: ci` | GitHub Actions and the test harness |
 | `area: repo` | Templates, community files and repository settings |
