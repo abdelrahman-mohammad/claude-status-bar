@@ -172,11 +172,12 @@ function branchSegment(dir, worktree) {
 }
 
 /** Context percentage, colored by how close it is to auto-compaction. */
-function contextSegment(pct, contextWindowSize) {
-  if (pct === null) {
+function contextSegment(contextWindow) {
+  const pct = contextWindow?.used_percentage;
+  if (typeof pct !== 'number') {
     return `${DIM}--%${RESET}`;
   }
-  const { warn, red } = contextThresholds(contextWindowSize);
+  const { warn, red } = contextThresholds(contextWindow);
   const color = pct >= red ? RED : pct >= warn ? YELLOW : GREEN;
   return `${color}${Math.round(pct)}%${RESET}`;
 }
@@ -240,8 +241,7 @@ function render(data) {
     segments.push(model + (effort ? ` ${DIM}${effort}${RESET}` : ''));
   }
 
-  const used = data.context_window?.used_percentage;
-  segments.push(contextSegment(typeof used === 'number' ? used : null, data.context_window?.context_window_size));
+  segments.push(contextSegment(data.context_window));
 
   const rate = rateSegment(data.rate_limits);
   if (rate) segments.push(rate);

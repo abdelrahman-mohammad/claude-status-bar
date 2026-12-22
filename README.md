@@ -169,10 +169,11 @@ Only `ok` is read. While it is `false`, the line starts with `pull failed` in re
 
 The context percentage turns red near auto-compaction, and yellow ahead of that: 20 points below red, or at half of red when red is low.
 
-- Without `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, Claude Code picks the compaction point per model and a status line command cannot see it, so red starts at 90% as an early warning.
-- With `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, red starts at that percentage of the auto-compact window.
-- `used_percentage` always measures against the model's full context window. When `CLAUDE_CODE_AUTO_COMPACT_WINDOW` makes the auto-compact window smaller, the red point is scaled down to match: 80% of a 200K window on a 1M model turns red at 16%.
-- The `autoCompactWindow` setting and the `/autocompact` command are not visible to a status line command. If you use them, set `CLAUDE_CODE_AUTO_COMPACT_WINDOW` instead, which Claude Code also gives precedence.
+- The percentage and its colors follow the auto-compact window of the session, however you set it: `--autocompact`, `/autocompact`, `autoCompactWindow` or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. This needs Claude Code 2.1.336 or later. Earlier versions measure against the model's full context window, so there the colors can come too late.
+- The status line input does not carry the window ([anthropics/claude-code#114812](https://github.com/anthropics/claude-code/issues/114812)), so it is worked out from the token count and the percentage.
+- Without `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, red starts at 90%, or 33K tokens before the end of the window when that comes first: 78% of a 150K window.
+- With `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, red starts at that percentage of the window less a 20K reserve that Claude Code keeps for its reply. An override of 80 turns red at 69% of a 150K window, and at 78% of a 1M window.
+- The 20K and 33K figures come from observed compactions and the documented default, so a Claude Code release can change them.
 
 The context thresholds live in `thresholds.cjs`. The limit thresholds are constants at the top of `statusline.cjs`.
 
