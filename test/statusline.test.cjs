@@ -323,42 +323,50 @@ test('shows --% before the first response and after /compact', () => {
   assert.match(plain(line({ context_window: undefined })), / --%$/m);
 });
 
+/** Asserts the first percentage at which the context turns yellow, and red. */
+function assertTurns({ window, size = 1000000, yellow, red, env }) {
+  const at = (pct) =>
+    line({ context_window: { used_percentage: pct, total_input_tokens: (window * pct) / 100, context_window_size: size } }, env);
+  assert.ok(at(yellow - 1).includes(GREEN + (yellow - 1) + '%'), 'green below the yellow point');
+  assert.ok(at(yellow).includes(YELLOW + yellow + '%'), 'yellow point');
+  assert.ok(at(red - 1).includes(YELLOW + (red - 1) + '%'), 'yellow below the red point');
+  assert.ok(at(red).includes(RED + red + '%'), 'red point');
+}
+
 test('colors context green, then yellow from 70, then red from 90', () => {
-  const at = (pct) => line(context(pct));
-  assert.ok(at(69).includes(GREEN + '69%'));
-  assert.ok(at(70).includes(YELLOW + '70%'));
-  assert.ok(at(89).includes(YELLOW + '89%'));
-  assert.ok(at(90).includes(RED + '90%'));
+  assertTurns({ window: 1000000, yellow: 70, red: 90 });
 });
 
-test('moves the red point to CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', () => {
+test('turns red before 90 when a small window compacts earlier', () => {
+  // (150K - 33K) / 150K is 78%.
+  assertTurns({ window: 150000, yellow: 58, red: 78 });
+});
+
+test('applies CLAUDE_AUTOCOMPACT_PCT_OVERRIDE to the window without the reply reserve', () => {
   const env = { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '80' };
-  const at = (pct) => line(context(pct), env);
-  assert.ok(at(59).includes(GREEN + '59%'));
-  assert.ok(at(60).includes(YELLOW + '60%'));
-  assert.ok(at(80).includes(RED + '80%'));
+  // 80% of 980K is 78.4% of 1M, and 80% of 130K is 69.3% of 150K.
+  assertTurns({ window: 1000000, yellow: 59, red: 79, env });
+  assertTurns({ window: 150000, yellow: 50, red: 70, env });
+});
+
+test('does not let a high override move red past the default compaction point', () => {
+  assertTurns({ window: 150000, yellow: 58, red: 78, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '100' } });
 });
 
 test('keeps a yellow band below a low override', () => {
-  const env = { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' };
-  const at = (pct) => line(context(pct), env);
-  assert.ok(at(29).includes(GREEN + '29%'));
-  assert.ok(at(30).includes(YELLOW + '30%'));
-  assert.ok(at(50).includes(RED + '50%'));
+  // 30% of 980K is 29.4% of 1M, and yellow starts at half of that.
+  assertTurns({ window: 1000000, yellow: 15, red: 30, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '30' } });
 });
 
-test('scales the red point to CLAUDE_CODE_AUTO_COMPACT_WINDOW', () => {
-  // 80% of a 200K window on a 1M model is 16% of the full window.
-  const env = { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '80', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' };
-  const at = (pct) => line(context(pct, 1000000), env);
-  assert.ok(at(7).includes(GREEN + '7%'));
-  assert.ok(at(8).includes(YELLOW + '8%'));
-  assert.ok(at(16).includes(RED + '16%'));
+test('does not scale again for CLAUDE_CODE_AUTO_COMPACT_WINDOW', () => {
+  assertTurns({ window: 150000, yellow: 58, red: 78, env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '150000' } });
 });
 
-test('does not scale when the window is as large as the model', () => {
-  const env = { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '1000000' };
-  assert.ok(line(context(89), env).includes(YELLOW + '89%'));
+test('uses the full window without a token count', () => {
+  // (200K - 33K) / 200K is 83.5%.
+  assert.ok(line(context(83)).includes(YELLOW + '83%'));
+  assert.ok(line(context(84)).includes(RED + '84%'));
+  assert.ok(line({ context_window: { used_percentage: 90 } }).includes(RED + '90%'));
 });
 
 test('shows the 5-hour window, and the 7-day window only from 50%', () => {

@@ -29,7 +29,7 @@ function createSandbox() {
  */
 function scriptEnv({ sandbox, env = {} } = {}) {
   const base = { ...process.env };
-  for (const name of ['CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', 'CLAUDE_CODE_AUTO_COMPACT_WINDOW', 'CLAUDE_STATUS_BAR_USAGE', 'CLAUDE_CONFIG_DIR']) {
+  for (const name of ['CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', 'CLAUDE_STATUS_BAR_USAGE', 'CLAUDE_CONFIG_DIR']) {
     delete base[name];
   }
   if (sandbox) {
